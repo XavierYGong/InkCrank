@@ -14,6 +14,8 @@
 
 The archive holds two binary STL meshes. Even their 80-byte headers are blank. The drawing is a continuous line, so the only instructions are the shapes of the rims. For separate strokes, a small `lift.csv` file tells the pen when to leave the page.
 
+For a second example, [watch a star appear](https://xavierygong.github.io/InkCrank/?art=star) or [take its two wheels apart](https://xavierygong.github.io/InkCrank/star.zip).
+
 You can run the same experiment without a browser. With Node.js 22.18 or later, run these commands from a clone.
 
 ```sh

@@ -4,6 +4,8 @@ import { Pause, Play, Volume2, VolumeX } from 'lucide'
 import { art, names, type Preset } from './core/art.ts'
 import { pose, clamp, drawnStrokes, type Motion, type Strokes } from './core/machine.ts'
 import { compile } from './core/solver.ts'
+import { starPair } from './geometry/challenge.ts'
+import { readPair } from './geometry/cams.ts'
 import { unpack } from './core/cartridge.ts'
 import { mountPlan } from './render/blueprint.ts'
 import type { Studio } from './render/studio.ts'
@@ -51,6 +53,13 @@ export class Workbench {
     if (id) {
       this.source = id
       this.motion = compile(art[id]())
+    }
+    if (query.get('art') === 'star') {
+      // Reconstruct the special demo from the same two meshes that ship in star.zip.
+      this.source = 'star'
+      this.motion = readPair(starPair())
+      this.guide = false
+      this.phase = reduced.matches ? 1 : 0.9
     }
     const initial = query.get('view')
     if (initial === 'plan' || initial === 'exploded') this.view = initial

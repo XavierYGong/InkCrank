@@ -140,6 +140,10 @@ export function createStudio(canvas: HTMLCanvasElement, motion: Motion, hooks: S
         }
     const d = Math.max(depth + 65, distance * 1.018)
     camera.position.set(0, 0, d).applyQuaternion(camera.quaternion).add(focus)
+    // Keep the depth range close to the instrument. A tall viewport moves
+    // the camera far back; a fixed 2 mm near plane then loses the thin ink layer.
+    camera.near = Math.max(2, d - 360)
+    camera.far = d + 360
     camera.updateProjectionMatrix()
     // Optical zoom keeps the centre fixed as the lens crosses 1×.
     const range = (values: number[]) => (lens.zoom * (Math.max(...values) + Math.min(...values))) / 2

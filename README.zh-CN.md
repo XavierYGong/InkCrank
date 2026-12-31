@@ -12,6 +12,8 @@
 
 包里只有两份二进制 STL，连 80 字节的文件头都已清空。图案由一条连续的线构成，程序只需读取两块零件的外缘就能复画。遇到多个分开的笔画，程序会另外用 `lift.csv` 记录何时抬笔。
 
+还可以看一看[两块零件如何画出一颗星](https://xavierygong.github.io/InkCrank/?lang=zh&art=star)，或直接[下载五角星的凸轮](https://xavierygong.github.io/InkCrank/star.zip)。
+
 也可以在本地仓库运行下面的命令，直接从网格生成动画。
 
 ```sh

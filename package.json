@@ -1,6 +1,6 @@
 {
   "name": "inkcrank",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Compile a drawing into two rotating cams. Rebuild the ink from their rims.",
   "type": "module",
   "private": true,

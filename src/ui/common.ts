@@ -29,9 +29,10 @@ export function flipLanguage() {
   url.searchParams.set('lang', zh ? 'zh' : 'en')
   history.replaceState(null, '', url)
 }
-export type Source = Preset | 'drawing' | 'type' | 'image' | 'link' | 'plates'
+export type Source = Preset | 'drawing' | 'type' | 'image' | 'link' | 'plates' | 'star'
 export function title(source: Source) {
   return {
+    star: tr('Star', '五角星'),
     rosette: tr('Rosette', '花结'),
     hello: tr('Hello', '手写 Hello'),
     cat: tr('Cat', '小猫'),

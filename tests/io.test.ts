@@ -106,3 +106,21 @@ test('single-track MP4 header fits in front of media data', async () => {
   assert.equal(view.getUint32(media) + media, data.length)
   assert.throws(() => movie(1280, 720, 30, new Uint8Array([1]), frames.slice().reverse()))
 })
+
+test('the Star demonstration is recoverable from the two public headerless meshes', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const { starPair } = await import('../src/geometry/challenge.ts')
+  const { readPair } = await import('../src/geometry/cams.ts')
+  const zip = await readFile(new URL('../public/star.zip', import.meta.url))
+  const files = unzipSync(zip)
+  assert.deepEqual(Object.keys(files), ['X.stl', 'Y.stl'])
+  for (const data of Object.values(files)) assert.ok(data.subarray(0, 80).every((v) => v === 0))
+  const replay = readKit(zip)
+  assert.equal(replay.hasGate, false)
+  const live = readPair(starPair())
+  assert.equal(drawnStrokes(live).length, 1)
+  for (const a of [0, 1])
+    for (let i = 0; i < live.coords[a].length; i++) {
+      assert.ok(Math.abs(live.coords[a][i] - replay.motion.coords[a][i]) < 0.001)
+    }
+})

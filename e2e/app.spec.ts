@@ -215,3 +215,17 @@ test('degrades to the working vector plotter if WebGL2 is absent', async ({ page
   await page.locator('#phase').press('End')
   await expect(page.locator('#rotor0')).toHaveAttribute('transform', 'rotate(360)')
 })
+
+test('portrait Star replay stays live in focus mode and exports its closed path', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page, './?art=star&lang=zh')
+  await expect(page.locator('#piece')).toHaveText('五角星')
+  await expect(page.locator('#guide')).not.toBeChecked()
+  await page.locator('#full').click()
+  await page.locator('#phase').press('End')
+  await expect(page.locator('#angle')).toHaveText('360.0°')
+  await page.locator('#full').click()
+  await page.locator('#export').click()
+  const result = await download(page, '[data-export=drawing]')
+  expect(result.buffer.toString().match(/<path /g)).toHaveLength(1)
+})
