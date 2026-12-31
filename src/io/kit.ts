@@ -5,7 +5,7 @@ import { binarySTL } from '../geometry/solid.ts'
 import { readPair, camSolid, dxf, template } from '../geometry/cams.ts'
 import { jig, jigCard } from '../geometry/jig.ts'
 
-const instructions=`# InkCrank / IC1 · bench kit
+const instructions = `# InkCrank / IC1 · bench kit
 
 The two rigid cam plates reproduce the fitted XY trajectory with
 a 4 mm diameter roller. Test one plate at a time on the included hand gauge.
@@ -41,7 +41,8 @@ automatic pen lift and plotting gantry are outside this kit.
    knob. Align the holes 10 mm to the right of centre with a 2 mm × 11 mm
    dowel. Use a smooth 6 mm pivot and collars or equivalent, leaving free
    rotation. A threaded surface is a poor bearing. The small Y ID hole is
-   on the left when the zero index points right.
+   on the left when the zero index points right. Add a thin radial pencil
+   mark on the upper face, through the dowel axis, to read shaft angles.
 4. Feed the slider's wide end through the channel from the cam side. Mount
    a free-running roller or sleeve (4 mm OD, 1.5 mm ID, 2 mm high) under
    the narrow nose on a 1.5 mm smooth pin. Shim its centre 3 mm above the
@@ -85,71 +86,88 @@ hand-driven trial and measure the result before designing a powered system.
    即可从网格复画。CSV 仅标记落笔和抬笔。省略文件会全程落笔。
    本套件没有经过实物试印和装配验证，几何仿真不能预测摩擦、公差或受力。
 
-https://github.com/XavierYGong/InkCrank
+https://github.com/XavierYGong/InkCrank/blob/main/docs/bench.md
 `
 
-function csv(m:Motion) {
-  let text='station,down\n'
-  m.program.down.forEach((d,i)=>{text+=i+','+d+'\n'})
+function csv(m: Motion) {
+  let text = 'station,down\n'
+  m.program.down.forEach((d, i) => {
+    text += i + ',' + d + '\n'
+  })
   return text
 }
-function gate(data:Uint8Array){
-  const rows=strFromU8(data).trim().split(/\r?\n/)
-  if(rows.length!==N+1||rows[0]!=='station,down')throw Error('invalidProgram')
-  return Uint8Array.from({length:N},(_,i)=>{
-    const row=rows[i+1].split(',')
-    if(row.length!==2 || +row[0]!==i || !/^[01]$/.test(row[1]))throw Error('invalidProgram')
+function gate(data: Uint8Array) {
+  const rows = strFromU8(data).trim().split(/\r?\n/)
+  if (rows.length !== N + 1 || rows[0] !== 'station,down') throw Error('invalidProgram')
+  return Uint8Array.from({ length: N }, (_, i) => {
+    const row = rows[i + 1].split(',')
+    if (row.length !== 2 || +row[0] !== i || !/^[01]$/.test(row[1])) throw Error('invalidProgram')
     return Number(row[1])
   })
 }
 
-export function kit(m:Motion) {
-  const checks=fabricationChecks(m)
-  if(!checks.ok)throw Error('cannotBuild')
-  const a=camSolid(m,0),b=camSolid(m,1)
-  const files:Record<string,Uint8Array>={
-    'X.stl':binarySTL(a,'X'),
-    'Y.stl':binarySTL(b,'Y'),
-    'lift.csv':strToU8(csv(m)),
-    'profiles.svg':strToU8(template([a,b])),
-    'profiles.dxf':strToU8(dxf([a,b])),
-    'jig/gauge.svg':strToU8(jigCard()),
-    'README.md':strToU8(instructions),
-    'checks.json':strToU8(JSON.stringify({
-      units:'lengths in mm, pressure and smoothing in degrees',
-      stations:N,rollerDiameter:4,gain:5,
-      sampledGeometryPassed:checks.ok,peakPressure:checks.maxPressure,minimumHubWeb:checks.minHubWeb,
-      minimumPairGap:checks.minPairGap,minimumDrumGap:checks.minDrumGap,
-      minimumWellGap:checks.edgeGap,fit:m.fit,
-      verifiedOnHardware:false,
-    },null,2)),
+export function kit(m: Motion) {
+  const checks = fabricationChecks(m)
+  if (!checks.ok) throw Error('cannotBuild')
+  const a = camSolid(m, 0),
+    b = camSolid(m, 1)
+  const files: Record<string, Uint8Array> = {
+    'X.stl': binarySTL(a, 'X'),
+    'Y.stl': binarySTL(b, 'Y'),
+    'lift.csv': strToU8(csv(m)),
+    'profiles.svg': strToU8(template([a, b])),
+    'profiles.dxf': strToU8(dxf([a, b])),
+    'jig/gauge.svg': strToU8(jigCard()),
+    'README.md': strToU8(instructions),
+    'checks.json': strToU8(
+      JSON.stringify(
+        {
+          units: 'lengths in mm, pressure and smoothing in degrees',
+          stations: N,
+          rollerDiameter: 4,
+          gain: 5,
+          sampledGeometryPassed: checks.ok,
+          peakPressure: checks.maxPressure,
+          minimumHubWeb: checks.minHubWeb,
+          minimumPairGap: checks.minPairGap,
+          minimumDrumGap: checks.minDrumGap,
+          minimumWellGap: checks.edgeGap,
+          fit: m.fit,
+          verifiedOnHardware: false,
+        },
+        null,
+        2,
+      ),
+    ),
   }
-  for(const [part,shape] of Object.entries(jig())){
-    files['jig/'+part+'.stl']=binarySTL(shape,part)
+  for (const [part, shape] of Object.entries(jig())) {
+    files['jig/' + part + '.stl'] = binarySTL(shape, part)
   }
   // Verify topology during STL construction, then independently check byte-to-motion fidelity.
-  const replay=readPair([files['X.stl'],files['Y.stl']],gate(files['lift.csv']))
-  for(const a of [0,1])for(let i=0;i<N;i++){
-    if(Math.abs(m.coords[a][i]-replay.coords[a][i])>.0001)throw Error('cannotBuild')
-  }
-  return zipSync(files,{level:6,mtime:new Date(2026,0,1)})
+  const replay = readPair([files['X.stl'], files['Y.stl']], gate(files['lift.csv']))
+  for (const a of [0, 1])
+    for (let i = 0; i < N; i++) {
+      if (Math.abs(m.coords[a][i] - replay.coords[a][i]) > 0.0001) throw Error('cannotBuild')
+    }
+  return zipSync(files, { level: 6, mtime: new Date(2026, 0, 1) })
 }
 
-export function readKit(bytes:Uint8Array){
-  const entries=unzipSync(bytes,{filter:file=>
-    ['X.stl','Y.stl','lift.csv'].includes(file.name)&&file.originalSize<=650000})
-  if(!entries['X.stl']||!entries['Y.stl'])throw Error('needPair')
-  const down=entries['lift.csv']?gate(entries['lift.csv']):undefined
-  return {motion:readPair([entries['X.stl'],entries['Y.stl']],down),hasGate:!!down}
+export function readKit(bytes: Uint8Array) {
+  const entries = unzipSync(bytes, {
+    filter: (file) => ['X.stl', 'Y.stl', 'lift.csv'].includes(file.name) && file.originalSize <= 650000,
+  })
+  if (!entries['X.stl'] || !entries['Y.stl']) throw Error('needPair')
+  const down = entries['lift.csv'] ? gate(entries['lift.csv']) : undefined
+  return { motion: readPair([entries['X.stl'], entries['Y.stl']], down), hasGate: !!down }
 }
-export async function readMachineFiles(files:File[]) {
-  if(files.length===1 && /\.zip$/i.test(files[0].name)){
+export async function readMachineFiles(files: File[]) {
+  if (files.length === 1 && /\.zip$/i.test(files[0].name)) {
     return readKit(new Uint8Array(await files[0].arrayBuffer()))
   }
-  const plates=files.filter(f=>/\.stl$/i.test(f.name))
-  if(plates.length!==2)throw Error('needPair')
-  const csv=files.find(f=>/\.csv$/i.test(f.name))
-  const down=csv?gate(new Uint8Array(await csv.arrayBuffer())):undefined
-  const [a,b]=await Promise.all(plates.map(async f=>new Uint8Array(await f.arrayBuffer())))
-  return {motion:readPair([a,b],down),hasGate:!!down}
+  const plates = files.filter((f) => /\.stl$/i.test(f.name))
+  if (plates.length !== 2) throw Error('needPair')
+  const csv = files.find((f) => /\.csv$/i.test(f.name))
+  const down = csv ? gate(new Uint8Array(await csv.arrayBuffer())) : undefined
+  const [a, b] = await Promise.all(plates.map(async (f) => new Uint8Array(await f.arrayBuffer())))
+  return { motion: readPair([a, b], down), hasGate: !!down }
 }

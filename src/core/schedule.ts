@@ -5,7 +5,10 @@ export const MAX_VERTICES = 48000
 export const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1])
 
 export function bounds(lines: Strokes) {
-  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity
+  let left = Infinity,
+    top = Infinity,
+    right = -Infinity,
+    bottom = -Infinity
   for (const line of lines) {
     for (const [x, y] of line) {
       left = Math.min(left, x)
@@ -26,8 +29,8 @@ export function normalize(input: Strokes): Strokes {
     const clean: Point[] = []
     for (const p of line) {
       if (++count > MAX_VERTICES) throw new Error('tooComplex')
-      if (!Number.isFinite(p[0]) || !Number.isFinite(p[1]) ||
-          Math.max(Math.abs(p[0]), Math.abs(p[1])) > 1e8) throw new Error('invalidDrawing')
+      if (!Number.isFinite(p[0]) || !Number.isFinite(p[1]) || Math.max(Math.abs(p[0]), Math.abs(p[1])) > 1e8)
+        throw new Error('invalidDrawing')
       if (!clean.length || distance(p, clean[clean.length - 1]) > 1e-8) clean.push(p)
     }
     if (clean.length > 1) lines.push(clean)
@@ -37,7 +40,7 @@ export function normalize(input: Strokes): Strokes {
   const scale = Math.min(SPEC.travelX / box.width, SPEC.travelY / box.height)
   const cx = (box.left + box.right) / 2
   const cy = (box.top + box.bottom) / 2
-  return lines.map(line => line.map(([x, y]) => [(x - cx) * scale, (y - cy) * scale]))
+  return lines.map((line) => line.map(([x, y]) => [(x - cx) * scale, (y - cy) * scale]))
 }
 
 /** A closed mechanical revolution is divided into ink and travel intervals.
@@ -46,7 +49,7 @@ export function normalize(input: Strokes): Strokes {
  */
 export function schedule(input: Strokes) {
   const lines = normalize(input)
-  const intervals: { line: Point[], lengths: number[], ink: boolean, weight: number, min: number }[] = []
+  const intervals: { line: Point[]; lengths: number[]; ink: boolean; weight: number; min: number }[] = []
   for (let j = 0; j < lines.length; j++) {
     const line = lines[j]
     const lengths = [0]
@@ -63,9 +66,10 @@ export function schedule(input: Strokes) {
   const total = intervals.reduce((s, p) => s + p.weight, 0)
   const coords: Pair<Float64Array> = [new Float64Array(N), new Float64Array(N)]
   const down = new Uint8Array(N)
-  let cursor = 0, allocated = 0
+  let cursor = 0,
+    allocated = 0
   for (const { line, lengths, ink, weight, min } of intervals) {
-    allocated += min + spare * weight / total
+    allocated += min + (spare * weight) / total
     const samples = Math.round(allocated) - cursor
     let k = 1
     for (let j = 0; j < samples; j++) {

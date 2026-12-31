@@ -18,9 +18,14 @@
     "dev": "vite --host 127.0.0.1",
     "check": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "build": "npm run check && vite build",
+    "build": "npm run check && npm run notices && vite build && npm run standalone",
     "preview": "vite preview --host 127.0.0.1",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "notices": "node scripts/notices.mjs",
+    "standalone": "node scripts/standalone.mjs",
+    "verify": "npm test && npm run build && npm run test:browser",
+    "replay": "node --experimental-strip-types scripts/replay.mjs",
+    "examples": "node --experimental-strip-types scripts/examples.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "6.0.0",

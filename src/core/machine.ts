@@ -6,21 +6,34 @@ export const TAU = Math.PI * 2
 export const N = 2048
 export const STEP = TAU / N
 export const SPEC = Object.freeze({
-  width: 336, height: 180,
-  camX: 46, camY: [47, 133] as const,
-  drumX: [116, 121] as const,
-  pitch: 27.5, pinion: 5.4, drum: 27,
-  module: 0.6, teeth: 18,
-  roller: 2, bore: 3.1, datum: 10, drivePin: 1.1, thickness: 4,
+  width: 336,
+  height: 180,
+  camX: 46,
+  camY: [47, 133] as const,
+  drumX: [120, 121] as const,
+  pitch: 27.5,
+  pinion: 5.4,
+  drum: 27,
+  module: 0.6,
+  teeth: 18,
+  roller: 2,
+  bore: 3.1,
+  datum: 10,
+  drivePin: 1.1,
+  thickness: 4,
   well: 40.75,
-  cx: 240, cy: 90, travelX: 120, travelY: 116,
-  maxAngle: 30, curvatureMargin: 1.35,
+  cx: 240,
+  cy: 90,
+  travelX: 120,
+  travelY: 116,
+  maxAngle: 30,
+  curvatureMargin: 1.35,
 })
 export const GAIN = SPEC.drum / SPEC.pinion
 export const drumY = (axis: Axis) => SPEC.camY[axis] - SPEC.pinion
 export const upperCable = drumY(0) - SPEC.drum
 export const leftCable = SPEC.drumX[1] + SPEC.drum
-export const axisSign = (axis: Axis) => axis === 0 ? -1 : 1
+export const axisSign = (axis: Axis) => (axis === 0 ? -1 : 1)
 export const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x))
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 export const wrap = (t: number) => ((t % N) + N) % N
@@ -72,7 +85,8 @@ export function pose(motion: Motion, phase: number) {
   const x = at(motion.coords[0], phase)
   const y = at(motion.coords[1], phase)
   return {
-    x, y,
+    x,
+    y,
     down: motion.program.down[Math.floor(wrap(phase * N))] === 1,
     // Cable unwinds from the top of X and the right of Y, via a return sheave.
     slide: [-x / GAIN, y / GAIN] as Pair<number>,

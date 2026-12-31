@@ -4,7 +4,7 @@ import { trace } from './trace.ts'
 
 /** An original monoline alphabet. Each glyph enters and leaves at y=9.
  * Dots and crossbars are made on a second pass after each word. */
-const alphabet: Record<string,string> = {
+const alphabet: Record<string, string> = {
   a: 'C1 7 4 3 5 6 C2 4 0 11 2 11 Q4 11 5.4 5 C4 12 6 11 7 9',
   b: 'C6 -1 3 -3 2 4 Q0 10 2 11 C6 12 8 4 5 5 C3 6 4 12 7 9',
   c: 'C3 6 6 3 5 7 C4 1 -3 16 6 9',
@@ -33,40 +33,47 @@ const alphabet: Record<string,string> = {
   z: 'C8 2 5 6 2 10 C9 7 0 19 0 15 Q0 13 7 9',
 }
 
-export function cursive(text:string) {
-  const result:Strokes=[]
-  let x=0
-  for(const word of text.trim().toLowerCase().split(/\s+/)){
-    const body:Point[]=[],marks:Strokes=[]
-    for(const char of word){
-      if(!alphabet[char])throw Error('latinOnly')
-      const [main,...others]=penPath('M0 9 '+alphabet[char])
-      const transpose = ([u,v]:Point):Point=>[x+u+(9-v)*.075, v]
+export function cursive(text: string) {
+  const result: Strokes = []
+  let x = 0
+  for (const word of text.trim().toLowerCase().split(/\s+/)) {
+    const body: Point[] = [],
+      marks: Strokes = []
+    for (const char of word) {
+      if (!alphabet[char]) throw Error('latinOnly')
+      const [main, ...others] = penPath('M0 9 ' + alphabet[char])
+      const transpose = ([u, v]: Point): Point => [x + u + (9 - v) * 0.075, v]
       body.push(...main.map(transpose))
-      for(const mark of others)marks.push(mark.map(transpose))
-      x+=main.at(-1)![0]
+      for (const mark of others) marks.push(mark.map(transpose))
+      x += main.at(-1)![0]
     }
-    if(body.length>1)result.push(body,...marks.reverse())
-    x+=4.75
+    if (body.length > 1) result.push(body, ...marks.reverse())
+    x += 4.75
   }
   return result
 }
 
-export function outlineText(value:string,serif:boolean) {
-  const text=value.trim()
-  if(!text)throw Error('empty')
-  const face=serif?'Georgia,"Songti SC","Noto Serif CJK SC",serif':'Manrope,"PingFang SC","Noto Sans CJK SC",sans-serif'
-  const canvas=document.createElement('canvas')
-  const ctx=canvas.getContext('2d',{willReadFrequently:true})!
-  const font=(size:number)=>`${serif?500:700} ${size}px ${face}`
-  ctx.font=font(128)
-  const size=Math.min(384, 128*950/Math.max(1,ctx.measureText(text).width))
-  canvas.width=1120
-  canvas.height=Math.ceil(size*1.55+15)
-  ctx.font=font(size)
-  ctx.textBaseline='middle'
-  ctx.textAlign='center'
-  ctx.fillText(text,canvas.width*.5,canvas.height*.5)
-  const {data,width,height}=ctx.getImageData(0,0,canvas.width,canvas.height)
-  return trace(Uint8Array.from({length:width*height},(_,i)=>data[i*4+3]),width,height)
+export function outlineText(value: string, serif: boolean) {
+  const text = value.trim()
+  if (!text) throw Error('empty')
+  const face = serif
+    ? 'Georgia,"Songti SC","Noto Serif CJK SC",serif'
+    : 'Manrope,"PingFang SC","Noto Sans CJK SC",sans-serif'
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  const font = (size: number) => `${serif ? 500 : 700} ${size}px ${face}`
+  ctx.font = font(128)
+  const size = Math.min(384, (128 * 950) / Math.max(1, ctx.measureText(text).width))
+  canvas.width = 1120
+  canvas.height = Math.ceil(size * 1.55 + 15)
+  ctx.font = font(size)
+  ctx.textBaseline = 'middle'
+  ctx.textAlign = 'center'
+  ctx.fillText(text, canvas.width * 0.5, canvas.height * 0.5)
+  const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height)
+  return trace(
+    Uint8Array.from({ length: width * height }, (_, i) => data[i * 4 + 3]),
+    width,
+    height,
+  )
 }

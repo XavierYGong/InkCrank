@@ -5,9 +5,9 @@ import { TAU, type Point } from '../core/machine.ts'
 
 export type Material = T.Material
 export type Offset = [number, number, number]
-export const metal = (color: T.ColorRepresentation, roughness = .28, metalness = .86) =>
+export const metal = (color: T.ColorRepresentation, roughness = 0.28, metalness = 0.86) =>
   new T.MeshStandardMaterial({ color, metalness, roughness })
-export const paint = (color: T.ColorRepresentation, roughness = .52) => metal(color, roughness, .08)
+export const paint = (color: T.ColorRepresentation, roughness = 0.52) => metal(color, roughness, 0.08)
 
 /** Group rigid components by material on the CPU before uploading them.
  * Dimensions are in mm. Placement is in top-view drawing coordinates. */
@@ -29,8 +29,11 @@ export class Part extends T.Group {
   }
 
   applySpread(fraction: number) {
-    this.position.set(this.x + fraction * this.spread[0], -this.y - fraction * this.spread[1],
-      this.z + fraction * this.spread[2])
+    this.position.set(
+      this.x + fraction * this.spread[0],
+      -this.y - fraction * this.spread[1],
+      this.z + fraction * this.spread[2],
+    )
     this.rotation.z = -this.turn
   }
 
@@ -46,7 +49,7 @@ export class Part extends T.Group {
     for (const [mat, geometries] of this.batches) {
       let geo = geometries[0]
       if (geometries.length > 1) {
-        const parts = geometries.map(g => g.index ? g.toNonIndexed() : g)
+        const parts = geometries.map((g) => (g.index ? g.toNonIndexed() : g))
         geo = mergeGeometries(parts)
         for (const g of parts) g.dispose()
         for (const g of geometries) if (g.index) g.dispose()
@@ -68,10 +71,20 @@ export class Part extends T.Group {
   }
 
   /** Rounded plan slab, z is the lower finished face. */
-  slab(x: number, y: number, z: number, w: number, h: number, d: number,
-    corner: number, bevel: number, mat: Material) {
-    const a = w / 2 - bevel, b = h / 2 - bevel
-    const r = Math.min(a, b, Math.max(.01, corner - bevel))
+  slab(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    corner: number,
+    bevel: number,
+    mat: Material,
+  ) {
+    const a = w / 2 - bevel,
+      b = h / 2 - bevel
+    const r = Math.min(a, b, Math.max(0.01, corner - bevel))
     const s = new T.Shape()
     s.moveTo(a, b - r)
     s.absarc(a - r, b - r, r, 0, Math.PI / 2)
@@ -84,14 +97,27 @@ export class Part extends T.Group {
 
   plate(x: number, y: number, z: number, shape: T.Shape, d: number, bevel: number, mat: Material, angle = 0) {
     const g = new T.ExtrudeGeometry(shape, {
-      depth: d - 2 * bevel, steps: 1, curveSegments: 8, bevelEnabled: bevel > 0,
-      bevelSegments: 2, bevelSize: bevel, bevelThickness: bevel,
+      depth: d - 2 * bevel,
+      steps: 1,
+      curveSegments: 8,
+      bevelEnabled: bevel > 0,
+      bevelSegments: 2,
+      bevelSize: bevel,
+      bevelThickness: bevel,
     })
     return this.addGeometry(g, mat, x, y, z + bevel, angle)
   }
 
-  disk(x: number, y: number, z: number, radius: number, h: number, mat: Material,
-    segments = radius > 20 ? 112 : (radius > 5 ? 60 : 28), top = radius) {
+  disk(
+    x: number,
+    y: number,
+    z: number,
+    radius: number,
+    h: number,
+    mat: Material,
+    segments = radius > 20 ? 112 : radius > 5 ? 60 : 28,
+    top = radius,
+  ) {
     const g = new T.CylinderGeometry(top, radius, h, segments)
     g.rotateX(Math.PI / 2)
     return this.addGeometry(g, mat, x, y, z + h / 2)
@@ -101,17 +127,44 @@ export class Part extends T.Group {
     return this.addGeometry(new T.TorusGeometry(radius, tube, 6, n ?? (radius > 12 ? 116 : 36)), mat, x, y, z)
   }
 
-  washer(x: number, y: number, z: number, outer: number, inner: number, h: number, mat: Material,
-    bevel = .15) {
-    const r = Math.max(0, Math.min(bevel, h / 2 - .001, (outer - inner) / 2 - .001))
-    const path = [[inner, r], [inner + r, 0], [outer - r, 0], [outer, r], [outer, h - r],
-      [outer - r, h], [inner + r, h], [inner, h - r], [inner, r]].map(p => new T.Vector2(p[0], p[1]))
-    const g = new T.LatheGeometry(path, outer > 18 ? 112 : (outer > 4 ? 52 : 24))
+  washer(
+    x: number,
+    y: number,
+    z: number,
+    outer: number,
+    inner: number,
+    h: number,
+    mat: Material,
+    bevel = 0.15,
+  ) {
+    const r = Math.max(0, Math.min(bevel, h / 2 - 0.001, (outer - inner) / 2 - 0.001))
+    const path = [
+      [inner, r],
+      [inner + r, 0],
+      [outer - r, 0],
+      [outer, r],
+      [outer, h - r],
+      [outer - r, h],
+      [inner + r, h],
+      [inner, h - r],
+      [inner, r],
+    ].map((p) => new T.Vector2(p[0], p[1]))
+    const g = new T.LatheGeometry(path, outer > 18 ? 112 : outer > 4 ? 52 : 24)
     g.rotateX(Math.PI / 2)
     return this.addGeometry(g, mat, x, y, z)
   }
 
-  rod(x: number, y: number, z: number, toX: number, toY: number, toZ: number, radius: number, mat: Material, n = 14) {
+  rod(
+    x: number,
+    y: number,
+    z: number,
+    toX: number,
+    toY: number,
+    toZ: number,
+    radius: number,
+    mat: Material,
+    n = 14,
+  ) {
     const delta = new T.Vector3(toX - x, y - toY, toZ - z)
     const g = new T.CylinderGeometry(radius, radius, delta.length(), n)
     g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), delta.normalize()))
@@ -124,8 +177,9 @@ export class Part extends T.Group {
 
   tickRing(radius: number, n: number, width: number, length: number, z: number, mat: Material, step = 5) {
     for (let i = 0; i < n; i++) {
-      const t = i * TAU / n, l = length * (i % step ? .5 : 1)
-      this.box((radius - l / 2) * Math.cos(t), (radius - l / 2) * Math.sin(t), z, l, width, .075, mat, 0, t)
+      const t = (i * TAU) / n,
+        l = length * (i % step ? 0.5 : 1)
+      this.box((radius - l / 2) * Math.cos(t), (radius - l / 2) * Math.sin(t), z, l, width, 0.075, mat, 0, t)
     }
     return this
   }
@@ -133,13 +187,15 @@ export class Part extends T.Group {
 
 export function polygon(points: Point[]) {
   const s = new T.Shape()
-  points.forEach(([x, y], i) => i ? s.lineTo(x, -y) : s.moveTo(x, -y))
+  points.forEach(([x, y], i) => (i ? s.lineTo(x, -y) : s.moveTo(x, -y)))
   s.closePath()
   return s
 }
 
 export function disposeParts(root: T.Object3D) {
-  root.traverse(o => { if (o instanceof T.Mesh || o instanceof T.Line) o.geometry.dispose() })
+  root.traverse((o) => {
+    if (o instanceof T.Mesh || o instanceof T.Line) o.geometry.dispose()
+  })
   root.clear()
 }
 

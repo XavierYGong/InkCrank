@@ -3,16 +3,19 @@ import { N, SPEC, STEP, TAU, wrap } from './machine.ts'
 /** Pressure angle and signed radius of curvature at a pitch-curve station.
  * Flat/concave sectors cannot undercut a circular roller on the outside. */
 export function inspect(pitch: Float64Array) {
-  let maxRatio = 0, minCurvature = Infinity
+  let maxRatio = 0,
+    minCurvature = Infinity
   for (let i = 0; i < N; i++) {
-    const r = pitch[i], a = pitch[(i + N - 1) % N], b = pitch[(i + 1) % N]
+    const r = pitch[i],
+      a = pitch[(i + N - 1) % N],
+      b = pitch[(i + 1) % N]
     const dr = (b - a) / (2 * STEP)
     const ddr = (a + b - 2 * r) / (STEP * STEP)
     maxRatio = Math.max(maxRatio, Math.abs(dr) / r)
     const k = r * r + 2 * dr * dr - r * ddr
     if (k > 0) minCurvature = Math.min(minCurvature, (r * r + dr * dr) ** 1.5 / k)
   }
-  return { pressure: Math.atan(maxRatio) * 360 / TAU, minCurvature }
+  return { pressure: (Math.atan(maxRatio) * 360) / TAU, minCurvature }
 }
 
 /** For a roller the contact is along the pitch normal, generally not the ray.
@@ -20,13 +23,14 @@ export function inspect(pitch: Float64Array) {
  * using exact ray/segment intersections. */
 export function offsetRim(pitch: Float64Array) {
   const { roller } = SPEC
-  const theta = new Float64Array(N), length = new Float64Array(N)
+  const theta = new Float64Array(N),
+    length = new Float64Array(N)
   for (let i = 0; i < N; i++) {
     const r = pitch[i]
     const dr = (pitch[(i + 1) % N] - pitch[(i + N - 1) % N]) / (2 * STEP)
     const h = Math.hypot(r, dr)
-    const radial = r - roller * r / h
-    const tangent = roller * dr / h
+    const radial = r - (roller * r) / h
+    const tangent = (roller * dr) / h
     theta[i] = i * STEP + Math.atan2(tangent, radial)
     length[i] = Math.hypot(radial, tangent)
     if (i && theta[i] <= theta[i - 1]) throw new Error('undercut')
@@ -39,9 +43,11 @@ export function offsetRim(pitch: Float64Array) {
   for (let i = 0; i < N; i++) {
     const t = i * STEP
     while (angle(j + 1) <= t) j++
-    const a = angle(j), b = angle(j + 1)
-    const ra = length[wrap(j)], rb = length[wrap(j + 1)]
-    result[i] = ra * rb * Math.sin(b - a) / (ra * Math.sin(t - a) + rb * Math.sin(b - t))
+    const a = angle(j),
+      b = angle(j + 1)
+    const ra = length[wrap(j)],
+      rb = length[wrap(j + 1)]
+    result[i] = (ra * rb * Math.sin(b - a)) / (ra * Math.sin(t - a) + rb * Math.sin(b - t))
   }
   return result
 }
@@ -60,16 +66,19 @@ export function recoverPitch(rim: Float64Array, roller: number) {
   const pitch = new Float64Array(N)
   for (let i = 0; i < N; i++) {
     let best = rim[i] + roller
-    let a = 0, b = 0
+    let a = 0,
+      b = 0
     for (let k = 0; k < cos.length; k++) {
       const r = rim[(i - reach + k + N) % N]
-      const x = r * cos[k], y = r * sin[k]
+      const x = r * cos[k],
+        y = r * sin[k]
       if (Math.abs(y) <= roller) best = Math.max(best, x + Math.sqrt(Math.max(0, roller * roller - y * y)))
-      const dx = x - a, dy = y - b
+      const dx = x - a,
+        dy = y - b
       if (k && dy > 0 && Math.max(a, x) + roller > best) {
         const f = roller / Math.sqrt(dx * dx + dy * dy)
         const offsetY = b - dx * f
-        if (offsetY <= 0 && offsetY + dy >= 0) best = Math.max(best, a + dy * f - dx * offsetY / dy)
+        if (offsetY <= 0 && offsetY + dy >= 0) best = Math.max(best, a + dy * f - (dx * offsetY) / dy)
       }
       a = x
       b = y

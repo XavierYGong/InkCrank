@@ -9,7 +9,8 @@ import { art, names } from '../src/core/art.ts'
 import { binarySTL } from '../src/geometry/solid.ts'
 import { camSolid, readPair } from '../src/geometry/cams.ts'
 
-const close = (x: number, y: number, tol = 1e-7) => assert.ok(Math.abs(x - y) < tol, `${x} ≠ ${y} within ${tol}`)
+const close = (x: number, y: number, tol = 1e-7) =>
+  assert.ok(Math.abs(x - y) < tol, `${x} ≠ ${y} within ${tol}`)
 
 test('pitch, signed curvature and roller envelope on a circle', () => {
   const p = new Float64Array(N).fill(24)
@@ -25,14 +26,14 @@ test('pitch, signed curvature and roller envelope on a circle', () => {
 
 test('analytical eccentric circle: recover contact by intersecting the roller-centre circle with the ray', () => {
   const rayCircle = (r: number, a: number) => 7 * Math.cos(a) + Math.sqrt(r * r - (7 * Math.sin(a)) ** 2)
-  const pitch = Float64Array.from({ length: N }, (_, i) => rayCircle(24, TAU * i / N))
+  const pitch = Float64Array.from({ length: N }, (_, i) => rayCircle(24, (TAU * i) / N))
   const rim = offsetRim(pitch)
   const recovered = recoverPitch(rim, 2)
   for (let i = 0; i < N; i++) {
-    close(rim[i], rayCircle(22, TAU * i / N), 0.0001)
+    close(rim[i], rayCircle(22, (TAU * i) / N), 0.0001)
     close(recovered[i], pitch[i], 0.00015)
   }
-  close(inspect(pitch).pressure, Math.asin(7 / 24) * 360 / TAU, 0.0002)
+  close(inspect(pitch).pressure, (Math.asin(7 / 24) * 360) / TAU, 0.0002)
 })
 
 test('a real roller bridges a notch which a point probe can enter', () => {
@@ -43,7 +44,16 @@ test('a real roller bridges a notch which a point probe can enter', () => {
 })
 
 test('ink gates change only between strokes, with a closed mechanical return', () => {
-  const input: Strokes = [[[0,0],[30,0]], [[30,10],[0,10]]]
+  const input: Strokes = [
+    [
+      [0, 0],
+      [30, 0],
+    ],
+    [
+      [30, 10],
+      [0, 10],
+    ],
+  ]
   const m = compile(input)
   const lines = drawnStrokes(m)
   assert.equal(lines.length, 2)
@@ -51,12 +61,17 @@ test('ink gates change only between strokes, with a closed mechanical return', (
   assert.deepEqual(pose(m, 0), pose(m, 1))
   assert.deepEqual(pose(m, 0), pose(m, -1))
   assert.equal(m.program.down[N - 1], 0)
-  assert.equal(compile(art.rosette()).program.down.every(v => v === 1), true)
+  assert.equal(
+    compile(art.rosette()).program.down.every((v) => v === 1),
+    true,
+  )
 })
 
 test('point follower encodes each angular station in two radii with opposite cable signs', () => {
   for (const name of names) {
-    const lines = art[name](), m = compile(lines), source = schedule(lines)
+    const lines = art[name](),
+      m = compile(lines),
+      source = schedule(lines)
     for (let i = 0; i < N; i++) {
       const p = pose(m, i / N)
       close(p.x, source.coords[0][i])
@@ -72,24 +87,38 @@ test('point follower encodes each angular station in two radii with opposite cab
 
 test('cartridges recover ink within one micron per rim, reject damage and out-of-bounds inputs', () => {
   for (const name of names) {
-    for (const mode of ['roller','point'] as const) {
+    for (const mode of ['roller', 'point'] as const) {
       const m = compile(art[name](), mode)
       const cartridge = pack(m.program)
       const restored = unpack(cartridge)
       assert.deepEqual(restored.program.down, m.program.down)
       assert.equal(restored.program.mode, mode)
-      for (const a of [0,1]) {
+      for (const a of [0, 1]) {
         for (let i = 0; i < N; i++) {
           close(m.program.rims[a][i], restored.program.rims[a][i], 0.000501)
           close(m.coords[a][i], restored.coords[a][i], 0.004)
         }
       }
-      assert.throws(() => unpack(cartridge.slice(0,-12)))
+      assert.throws(() => unpack(cartridge.slice(0, -12)))
     }
   }
   assert.throws(() => unpack('ic1.' + '0'.repeat(12001)))
-  assert.throws(() => compile([[[1,2],[Infinity,4]]]))
-  assert.throws(() => compile([[[1,2],[1,2]]]))
+  assert.throws(() =>
+    compile([
+      [
+        [1, 2],
+        [Infinity, 4],
+      ],
+    ]),
+  )
+  assert.throws(() =>
+    compile([
+      [
+        [1, 2],
+        [1, 2],
+      ],
+    ]),
+  )
   assert.throws(() => compile([]))
 })
 
@@ -98,13 +127,14 @@ for (const name of names) {
     const m = compile(art[name](), 'roller')
     const check = fabricationChecks(m)
     assert.ok(check.ok, JSON.stringify(check))
-    const x = binarySTL(camSolid(m, 0), 'X'), y = binarySTL(camSolid(m, 1), 'Y')
+    const x = binarySTL(camSolid(m, 0), 'X'),
+      y = binarySTL(camSolid(m, 1), 'Y')
     x.fill(0, 0, 80)
     y.fill(0, 0, 80)
     const replay = readPair([y, x], m.program.down)
     assert.throws(() => readPair([x, x]))
     assert.throws(() => readPair([y.subarray(0, 1024), x]))
-    for (const a of [0,1]) {
+    for (const a of [0, 1]) {
       for (let i = 0; i < N; i++) close(m.coords[a][i], replay.coords[a][i], 0.00002)
     }
   })

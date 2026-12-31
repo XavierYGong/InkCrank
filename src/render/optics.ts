@@ -4,18 +4,18 @@ import * as T from 'three'
  * Sample neighbouring depth in view space at two scales so the effect
  * stays in millimetres when the visitor zooms the lens. */
 export function optics(renderer: T.WebGLRenderer) {
-  const target = new T.WebGLRenderTarget(1,1,{
+  const target = new T.WebGLRenderTarget(1, 1, {
     type: renderer.extensions.has('EXT_color_buffer_float') ? T.HalfFloatType : T.UnsignedByteType,
     samples: Math.min(4, renderer.capabilities.maxSamples),
-    depthTexture: new T.DepthTexture(1,1,T.UnsignedIntType),
+    depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
   })
   const scene = new T.Scene()
-  const ortho = new T.OrthographicCamera(-1,1,1,-1,0,2)
+  const ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2)
   const material = new T.ShaderMaterial({
     uniforms: {
       beauty: { value: target.texture },
       depths: { value: target.depthTexture },
-      invSize: { value: new T.Vector2(1,1) },
+      invSize: { value: new T.Vector2(1, 1) },
       projection: { value: new T.Vector4() },
       planes: { value: new T.Vector2() },
     },
@@ -67,25 +67,33 @@ export function optics(renderer: T.WebGLRenderer) {
         #include <colorspace_fragment>
         gl_FragColor.rgb*=rgba.a;
       }`,
-    depthTest:false,depthWrite:false,
+    depthTest: false,
+    depthWrite: false,
   })
-  const panel = new T.Mesh(new T.PlaneGeometry(2,2),material)
+  const panel = new T.Mesh(new T.PlaneGeometry(2, 2), material)
   panel.frustumCulled = false
   scene.add(panel)
   const size = new T.Vector2()
   function render(model: T.Scene, camera: T.PerspectiveCamera) {
     renderer.getDrawingBufferSize(size)
-    if(target.width!==size.x || target.height!==size.y) {
-      target.setSize(size.x,size.y)
-      material.uniforms.invSize.value.set(1/size.x,1/size.y)
+    if (target.width !== size.x || target.height !== size.y) {
+      target.setSize(size.x, size.y)
+      material.uniforms.invSize.value.set(1 / size.x, 1 / size.y)
     }
     const p = camera.projectionMatrix.elements
-    material.uniforms.projection.value.set(p[0],p[5],p[8],p[9])
-    material.uniforms.planes.value.set(camera.near,camera.far)
+    material.uniforms.projection.value.set(p[0], p[5], p[8], p[9])
+    material.uniforms.planes.value.set(camera.near, camera.far)
     renderer.setRenderTarget(target)
-    renderer.render(model,camera)
+    renderer.render(model, camera)
     renderer.setRenderTarget(null)
-    renderer.render(scene,ortho)
+    renderer.render(scene, ortho)
   }
-  return { render, dispose(){ target.dispose();panel.geometry.dispose();material.dispose() } }
+  return {
+    render,
+    dispose() {
+      target.dispose()
+      panel.geometry.dispose()
+      material.dispose()
+    },
+  }
 }
